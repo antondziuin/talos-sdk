@@ -55,7 +55,7 @@ except TalosError as exc:
 
 ## C
 
-Include `talos.h` and link the library. Free every reply exactly once with `talos_free_v1`. Read a field before freeing the reply. See [client.c](examples/client.c).
+Include `talos.h` and link the library. Free every reply exactly once with `talos_free_v1`. Read a field before freeing the reply. Pass UTF-8 paths. The C and C++ examples use `talos_example.h` to read the optional state directory without losing Unicode characters on Windows. See [client.c](examples/client.c).
 
 ```sh
 cc -std=c11 -Inative/include native/examples/client.c -L. -ltalos_native -o client-c

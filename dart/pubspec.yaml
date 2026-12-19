@@ -1,5 +1,5 @@
 name: talos_native
-version: 0.2.0
+version: 0.2.1
 description: Talos bindings for Dart desktop and CLI applications
 publish_to: none
 environment:

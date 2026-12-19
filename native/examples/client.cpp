@@ -1,6 +1,7 @@
 #include "talos.hpp"
 #include <cstdlib>
 #include <iostream>
+#include "talos_example.h"
 
 std::string env(const char* name) {
     const auto* v = std::getenv(name);
@@ -9,7 +10,7 @@ std::string env(const char* name) {
 int main(int argc, char** argv) {
     // #region talos:init
     talos::Client app(env("TALOS_SERVER_URL"), env("TALOS_PRODUCT_TOKEN"),
-                      env("TALOS_ANCHOR_PUBLIC_KEY"), "1.0.0", env("TALOS_STATE_DIR"));
+                      env("TALOS_ANCHOR_PUBLIC_KEY"), "1.0.0", talos_example_state_dir());
     // #endregion
     if (argc == 2 && std::string(argv[1]) == "--public") {
         // #region talos:public

@@ -1,11 +1,12 @@
 #include "talos.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "talos_example.h"
 
 int main(int argc, char **argv) {
     // #region talos:init
     TalosClient app = {getenv("TALOS_SERVER_URL"), getenv("TALOS_PRODUCT_TOKEN"),
-                       getenv("TALOS_ANCHOR_PUBLIC_KEY"), "1.0.0", getenv("TALOS_STATE_DIR")};
+                       getenv("TALOS_ANCHOR_PUBLIC_KEY"), "1.0.0", talos_example_state_dir()};
     // #endregion
     if (argc == 2 && strcmp(argv[1], "--public") == 0) {
         // #region talos:public

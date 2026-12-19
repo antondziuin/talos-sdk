@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "talos-native-sdk"
-version = "0.2.0"
+version = "0.2.1"
 requires-python = ">=3.10"
 description = "Talos native client for signed licensing and updates"
 license = {text = "MIT"}

@@ -31,6 +31,10 @@ jobs:
         if: runner.os == 'macOS'
         run: swiftc -I native/include -L native/target/release swift/Talos.swift swift/main.swift -o talos-swift
       - run: python native/package.py ${{ matrix.platform }}
+      - name: Run packaged MSVC examples with a Unicode state path
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: native\tests\windows.cmd
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.platform }}
