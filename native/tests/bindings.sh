@@ -4,7 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 out="$PWD/native/target/debug"
 export TALOS_LIBRARY="$out/libtalos_native.so"
-export LD_LIBRARY_PATH="$out:${LD_LIBRARY_PATH:-}"
 export CGO_LDFLAGS="-L$out"
 export DART_SUPPRESS_ANALYTICS=true
 mkdir -p "$out/jvm"

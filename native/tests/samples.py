@@ -32,6 +32,15 @@ def exercise(settings, *, public, expect, reject=False):
         "PATH", "HOME", "JAVA_HOME", "RUBYLIB", "LD_LIBRARY_PATH", "PUB_CACHE", "TALOS_LIBRARY",
         "DART_SUPPRESS_ANALYTICS", "LANG", "LC_ALL"}}
     env.update(settings)
+    if sys.platform.startswith("linux"):
+        # Workflow steps start fresh shells. Linked clients need the same build as ctypes.
+        library = Path(env["TALOS_LIBRARY"])
+        if not library.is_absolute() or not library.is_file():
+            raise RuntimeError("Expected an absolute TALOS_LIBRARY path")
+        paths = [str(library.parent)]
+        if env.get("LD_LIBRARY_PATH"):
+            paths.append(env["LD_LIBRARY_PATH"])
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(paths)
     for name, cmd in clients.items():
         p = subprocess.run([*cmd, *(["--public"] if public else [])], env=env,
                            capture_output=True, text=True, cwd=ROOT, timeout=20)
