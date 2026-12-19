@@ -37,3 +37,4 @@ export {
   REQUEST_DOMAIN,
   type SignedDoc,
 } from "./offline.js";
+export { PublicUpdateClient, type PublicUpdateOptions } from "./public-updates.js";

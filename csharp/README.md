@@ -540,3 +540,27 @@ var talos = new TalosClient(new TalosOptions {
 
 The value must be stable for the life of the install. The product's fingerprint
 policy controls which hardware changes are tolerated.
+
+## Free applications
+
+Enable Free app on the product and publish a signed full release on stable with 100% rollout.
+Run the check in the background at launch.
+
+```csharp
+using System.Linq;
+using Talos.Sdk;
+
+using var client = new PublicUpdateClient(
+    "https://talos.dziuin.dev", productToken, anchorPublicKey, appVersion);
+var offer = await client.CheckForUpdateAsync();
+var file = offer?.Artifacts.FirstOrDefault(a =>
+    a.Platform == "windows" && a.Arch == "x64" && a.Kind == "archive");
+if (offer != null && file != null)
+    await client.DownloadUpdateAsync(offer, stagingPath, file);
+```
+
+Pin the public token and anchor from the portal. Use the installed numeric version
+and pass a trusted installed `currentReleaseSeq` for other version formats.
+The SDK verifies the channel, signed metadata, size, SHA-256 and signing key before
+placing the file at your private staging path. Handle errors and schedule installation
+and rollback in the host. No activation is needed. Anyone can download these files.

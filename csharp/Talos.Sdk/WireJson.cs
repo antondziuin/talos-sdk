@@ -144,6 +144,14 @@ namespace Talos.Sdk
         public long LocalTime { get; set; }
     }
 
+    internal sealed class PublicCheckReq
+    {
+        public string ProductToken { get; set; } = "";
+        public string CurrentVersion { get; set; } = "";
+        public long CurrentReleaseSeq { get; set; }
+        public string Channel { get; set; } = "";
+    }
+
     /// <summary>`POST /v1/client/updates/check`.</summary>
     internal sealed class UpdateCheckReq
     {
@@ -179,6 +187,7 @@ namespace Talos.Sdk
     [JsonSerializable(typeof(HeartbeatReq))]
     [JsonSerializable(typeof(DeactivateReq))]
     [JsonSerializable(typeof(LeaseReq))]
+    [JsonSerializable(typeof(PublicCheckReq))]
     [JsonSerializable(typeof(UpdateCheckReq))]
     // The air-gapped documents. Same policy, and they need it as much as the
     // wire types do: `OfflineDocument.ToJson` is called from a host that may well

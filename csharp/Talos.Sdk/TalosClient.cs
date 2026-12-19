@@ -2149,23 +2149,30 @@ namespace Talos.Sdk
             if (!resp.IsSuccessStatusCode)
                 throw new TalosApiException((int)resp.StatusCode, null);
 
+            await SaveVerifiedAsync(resp, size, sha256, destPath, progress, ct).ConfigureAwait(false);
+        }
+
+        internal static async Task SaveVerifiedAsync(HttpResponseMessage resp, long size, string sha256,
+            string destPath, IProgress<DownloadProgress>? progress, CancellationToken ct,
+            Func<Task>? beforePublish = null)
+        {
             // The download channel is untrusted (could stream an unbounded body to
             // exhaust memory before the hash check). Cap the read at the manifest's
             // trusted Size, then verify the SHA-256 from the signed manifest.
             if (resp.Content.Headers.ContentLength is long cl && cl > size)
                 throw new TalosSignatureException("artifact exceeds manifest size");
 
-            string partPath = destPath + ".talos-part";
+            string partPath = destPath + "." + Guid.NewGuid().ToString("N") + ".talos-part";
             try
             {
                 using (var stream = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
                 using (var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
                 {
+                    long total = 0;
                     using (var fs = new FileStream(
-                        partPath, FileMode.Create, FileAccess.Write, FileShare.None, DownloadBufferBytes, true))
+                        partPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, DownloadBufferBytes, true))
                     {
                         byte[] buf = new byte[DownloadBufferBytes];
-                        long total = 0;
                         int n;
                         while ((n = await stream.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false)) > 0)
                         {
@@ -2181,8 +2188,11 @@ namespace Talos.Sdk
                     string actual = Hex(hasher.GetHashAndReset());
                     if (!string.Equals(actual, sha256, StringComparison.OrdinalIgnoreCase))
                         throw new TalosSignatureException("artifact hash mismatch (tampered or wrong bytes)");
+                    if (total != size) throw new TalosSignatureException("artifact size mismatch");
                 }
 
+                if (beforePublish != null) await beforePublish().ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
                 MoveInto(partPath, destPath);
             }
             catch
@@ -2252,7 +2262,7 @@ namespace Talos.Sdk
             return sb.ToString();
         }
 
-        private static UpdateArtifact? PickArtifact(IReadOnlyList<UpdateArtifact> artifacts)
+        internal static UpdateArtifact? PickArtifact(IReadOnlyList<UpdateArtifact> artifacts)
         {
             var (platform, arch) = HostTarget();
             var matches = artifacts.Where(a => a.Platform == platform && a.Arch == arch).ToList();

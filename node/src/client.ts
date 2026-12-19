@@ -1990,67 +1990,7 @@ export class TalosClient {
         "x-talos-fingerprint": this.fingerprint,
       },
     });
-    if (res.status < 200 || res.status >= 300) throw new TalosApiError(res.status, undefined);
-
-    // The download channel is untrusted (could stream an unbounded body to
-    // exhaust memory before the hash check). Cap the read at the manifest's
-    // trusted `size`, then verify the SHA-256 from the signed manifest.
-    const contentLength = res.headers?.get("content-length");
-    if (contentLength && Number(contentLength) > size) {
-      throw new TalosSignatureError("artifact exceeds manifest size");
-    }
-
-    const partPath = destPath + ".talos-part";
-    const handle = await open(partPath, "w");
-    const hash = createHash("sha256");
-    let received = 0;
-    let closed = false;
-    const take = async (chunk: Uint8Array): Promise<void> => {
-      received += chunk.byteLength;
-      if (received > size) throw new TalosSignatureError("artifact exceeds manifest size");
-      hash.update(chunk);
-      let written = 0;
-      while (written < chunk.byteLength) {
-        const res = await handle.write(chunk, written, chunk.byteLength - written);
-        if (res.bytesWritten <= 0) throw new TalosError("short write while saving artifact");
-        written += res.bytesWritten;
-      }
-      onProgress?.({ bytesReceived: received, totalBytes: size });
-    };
-    try {
-      const body = res.body;
-      if (body) {
-        const reader = body.getReader();
-        try {
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done || !value) break;
-            await take(value);
-          }
-        } catch (e) {
-          await reader.cancel().catch(() => {});
-          throw e;
-        }
-      } else {
-        // Nothing to meter, so this one arrives whole. The real `fetch` always
-        // has a stream; this is the path an injected implementation takes.
-        await take(new Uint8Array(await res.arrayBuffer()));
-      }
-
-      if (hash.digest("hex") !== sha256.toLowerCase()) {
-        throw new TalosSignatureError("artifact hash mismatch (tampered or wrong bytes)");
-      }
-      // Closed before the rename: Windows will not move a file that is open.
-      await handle.close();
-      closed = true;
-      await rename(partPath, destPath);
-    } catch (e) {
-      if (!closed) await handle.close().catch(() => {});
-      // A part file left behind is one the next download has to reason about,
-      // and one nobody who finds it in an install directory can.
-      await rm(partPath, { force: true }).catch(() => {});
-      throw e;
-    }
+    await saveVerified(res, size, sha256, destPath, onProgress);
   }
 
   private requireActivated(): void {
@@ -2222,7 +2162,7 @@ function hostTarget(): { platform: string; arch: string } {
 }
 
 /** Best artifact for the current platform (installer preferred), or undefined. */
-function pickArtifact(artifacts: UpdateArtifact[]): UpdateArtifact | undefined {
+export function pickArtifact(artifacts: UpdateArtifact[]): UpdateArtifact | undefined {
   const { platform, arch } = hostTarget();
   const matches = artifacts.filter((a) => a.platform === platform && a.arch === arch);
   return matches.find((a) => a.kind === "installer") ?? matches[0];
@@ -2254,5 +2194,75 @@ export async function verifyAppliedUpdate(filePath: string, delta: UpdateDelta):
     throw new TalosSignatureError(
       `applied update does not match the signed manifest: expected ${delta.target.sha256}, got ${actual}`,
     );
+  }
+}
+
+/** Stream to a unique sibling and publish only authenticated bytes. */
+export async function saveVerified(
+  res: FetchResponseLike, size: number, sha256: string, destPath: string,
+  onProgress?: DownloadProgressCallback, beforePublish?: () => Promise<void>,
+): Promise<void> {
+  if (res.status < 200 || res.status >= 300) throw new TalosApiError(res.status, undefined);
+
+  // The download channel is untrusted (could stream an unbounded body to
+  // exhaust memory before the hash check). Cap the read at the manifest's
+  // trusted `size`, then verify the SHA-256 from the signed manifest.
+  const contentLength = res.headers?.get("content-length");
+  if (contentLength && Number(contentLength) > size) {
+    throw new TalosSignatureError("artifact exceeds manifest size");
+  }
+
+  const partPath = destPath + "." + randomBytes(12).toString("hex") + ".talos-part";
+  const handle = await open(partPath, "wx", 0o600);
+  const hash = createHash("sha256");
+  let received = 0;
+  let closed = false;
+  const take = async (chunk: Uint8Array): Promise<void> => {
+    received += chunk.byteLength;
+    if (received > size) throw new TalosSignatureError("artifact exceeds manifest size");
+    hash.update(chunk);
+    let written = 0;
+    while (written < chunk.byteLength) {
+      const res = await handle.write(chunk, written, chunk.byteLength - written);
+      if (res.bytesWritten <= 0) throw new TalosError("short write while saving artifact");
+      written += res.bytesWritten;
+    }
+    onProgress?.({ bytesReceived: received, totalBytes: size });
+  };
+  try {
+    const body = res.body;
+    if (body) {
+      const reader = body.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          await take(value);
+        }
+      } catch (e) {
+        await reader.cancel().catch(() => {});
+        throw e;
+      }
+    } else {
+      // Nothing to meter, so this one arrives whole. The real `fetch` always
+      // has a stream; this is the path an injected implementation takes.
+      await take(new Uint8Array(await res.arrayBuffer()));
+    }
+
+    if (hash.digest("hex") !== sha256.toLowerCase()) {
+      throw new TalosSignatureError("artifact hash mismatch (tampered or wrong bytes)");
+    }
+    if (received !== size) throw new TalosSignatureError("artifact size mismatch");
+    // Closed before the rename: Windows will not move a file that is open.
+    await handle.close();
+    closed = true;
+    await beforePublish?.();
+    await rename(partPath, destPath);
+  } catch (e) {
+    if (!closed) await handle.close().catch(() => {});
+    // A part file left behind is one the next download has to reason about,
+    // and one nobody who finds it in an install directory can.
+    await rm(partPath, { force: true }).catch(() => {});
+    throw e;
   }
 }

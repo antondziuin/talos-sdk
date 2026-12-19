@@ -477,3 +477,25 @@ that is already updated.
 
 Downloaded bytes are verified against the signed manifest's SHA-256, so the
 CDN/mirror serving them is untrusted infrastructure.
+
+## Free applications
+
+Enable Free app on the product and publish a signed full release on stable with 100% rollout.
+Run this in the main process at launch, outside the critical startup path.
+
+```ts
+import { PublicUpdateClient } from "@antondziuin/talos-sdk";
+const client = new PublicUpdateClient({
+  serverUrl: "https://talos.dziuin.dev", productToken, anchorPublicKey, appVersion
+});
+const offer = await client.checkForUpdate();
+const file = offer?.artifacts.find(a =>
+  a.platform === "windows" && a.arch === "x64" && a.kind === "archive");
+if (offer && file) await client.downloadUpdate(offer, stagingPath, file);
+```
+
+Pin the public token and anchor from the portal. Use the actual installed numeric version
+and pass a trusted installed `currentReleaseSeq` for other version formats. Choose a private
+staging path yourself. The SDK verifies the signed manifest, channel, size and SHA-256,
+then rechecks the signer. The host handles errors, installation after exit and rollback.
+No license state is loaded. Public artifacts are available to everyone.
