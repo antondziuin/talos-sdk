@@ -62,30 +62,37 @@ done
 
 export TALOS_CONTRACT=1
 export TALOS_SERVER_URL="http://127.0.0.1:8080"
-export TALOS_PRODUCT_TOKEN="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['product_token'])")"
-export TALOS_PUBLIC_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['public_key'])")"
-export TALOS_ANCHOR_PUBLIC_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['anchor_public_key'])")"
-export TALOS_RELEASE_PUBLIC_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['release_public_key'])")"
-export TALOS_LICENSE_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['license_key'])")"
-export TALOS_CURRENT_VERSION="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['current_version'])")"
-export TALOS_UPDATE_VERSION="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['update_version'])")"
+load_demo() {
+  export TALOS_PRODUCT_TOKEN="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['product_token'])")"
+  export TALOS_PUBLIC_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['public_key'])")"
+  export TALOS_ANCHOR_PUBLIC_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['anchor_public_key'])")"
+  export TALOS_RELEASE_PUBLIC_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['release_public_key'])")"
+  export TALOS_LICENSE_KEY="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['license_key'])")"
+  export TALOS_CURRENT_VERSION="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['current_version'])")"
+  export TALOS_UPDATE_VERSION="$(echo "$DEMO" | "$PY" -c "import json,sys;print(json.load(sys.stdin)['update_version'])")"
 
-# Both suites' contract cases no-op when their configuration is missing, which
-# is how they came to run nowhere for months while reporting green. An empty
-# variable here would reproduce that inside a harness that looks like it worked,
-# so the harness refuses to start instead.
-required="TALOS_PRODUCT_TOKEN TALOS_ANCHOR_PUBLIC_KEY TALOS_PUBLIC_KEY
-TALOS_RELEASE_PUBLIC_KEY TALOS_LICENSE_KEY TALOS_CURRENT_VERSION
-TALOS_UPDATE_VERSION"
-for v in $required; do
-  [ -n "${!v}" ] || { echo "contract.sh: $v is empty - demo-license gave nothing" >&2; exit 1; }
-done
+  # Both suites' contract cases no-op when their configuration is missing, which
+  # is how they came to run nowhere for months while reporting green. An empty
+  # variable here would reproduce that inside a harness that looks like it worked,
+  # so the harness refuses to start instead.
+  required="TALOS_PRODUCT_TOKEN TALOS_ANCHOR_PUBLIC_KEY TALOS_PUBLIC_KEY
+  TALOS_RELEASE_PUBLIC_KEY TALOS_LICENSE_KEY TALOS_CURRENT_VERSION
+  TALOS_UPDATE_VERSION"
+  for v in $required; do
+    [ -n "${!v}" ] || { echo "contract.sh: $v is empty - demo-license gave nothing" >&2; exit 1; }
+  done
+}
+load_demo
 
 if [ -n "${GITHUB_ACTIONS:-}" ] && [ -e sdks/native/tests/live.py ]; then
   echo "== Native SDK contract =="
   native="$PWD/sdks/native/target/debug"
   TALOS_LIBRARY="$native/libtalos_native.so" LD_LIBRARY_PATH="$native:${LD_LIBRARY_PATH:-}" \
     "$PY" sdks/native/tests/live.py "$native/client-c" "$native/client-cpp"
+  # Each demo license has a finite deactivation budget. Keep the original
+  # three clients on an independent fixture without relaxing that policy.
+  DEMO="$( cd server && cargo xtask demo-license 2>/dev/null )"
+  load_demo
 fi
 
 echo "== C# contract =="
