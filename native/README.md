@@ -6,7 +6,7 @@ Add classic activation or signed updates to a desktop application or CLI. The la
 
 1. Download the archive matching your process architecture from [GitHub Releases](https://github.com/antondziuin/talos-sdk/releases). Compare its SHA-256 to the release's `SHA256SUMS` and extract into a trusted app directory. Commands below run from that directory. Linux x64 builds target Ubuntu 22.04, Windows x64 builds use MSVC, and macOS builds target Apple Silicon. These are desktop libraries.
 2. In Talos open your product → **Integration**, select your language and copy the prefilled example. Or use the example file from this archive and set the following environment variables in its process. Replace the sample version `1.0.0` with your installed version.
-3. For a licensed app, pass `TALOS_LICENSE_KEY` once through a private environment or replace the prompt in your own app. On the next launch omit the key. Only a valid verdict authorizes access. For a free product publish a signed release and append `--public` to the example command. No license key is used.
+3. For a licensed app, pass `TALOS_LICENSE_KEY` once through a private environment or ask for it in your own app. On the next launch omit the key. Only a valid verdict authorizes access. For a free product publish a signed release and append `--public` to the example command. No license key is used.
 
 | Setting | Value |
 | --- | --- |
@@ -74,6 +74,83 @@ LD_LIBRARY_PATH="$PWD" DYLD_LIBRARY_PATH="$PWD" ./client-cpp
 ```
 
 In an MSVC developer terminal run `cl /EHsc /std:c++17 /Inative\include native\examples\client.cpp talos_native.dll.lib /Fe:client-cpp.exe` and `.\client-cpp.exe`.
+
+## Go
+
+Go 1.18+ with cgo and a C compiler, on Linux or macOS. The [Go binding](../go/talos.go) expects the extracted SDK layout. The example is a local Go module, so there is no registry download.
+
+```sh
+(cd go && CGO_ENABLED=1 go build -o ../talos-go ./example)
+LD_LIBRARY_PATH="$PWD" DYLD_LIBRARY_PATH="$PWD" ./talos-go
+```
+
+Use `state.Valid()` and parse `state["features"]` only for valid results. Use `app.Check(true)` or `app.Download(path, target, true)` for a free app.
+
+## Java
+
+JDK 17+ with JNA 5.17.0. Set `TALOS_LIBRARY` to the absolute library path. This example uses a POSIX shell. Use `;` instead of `:` between classpath entries on Windows.
+
+```sh
+curl -fsSL https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar -o jna.jar
+echo "b3a9408e7c51e08ef0e3bfcc08f443f6ec0f6191ba8cd7c18d53d2b22e5bdbc0  jna.jar" | shasum -a 256 -c -
+javac --release 17 -cp jna.jar -d out jvm/src/io/github/antondziuin/talos/TalosClient.java jvm/Example.java
+java -cp "out:jna.jar" Example
+```
+
+To integrate the [Java client](../jvm/src/io/github/antondziuin/talos/TalosClient.java), include `net.java.dev.jna:jna:5.17.0` in your build. Use `state.valid()`, `app.check(true)` and `app.download(path, target, true)`.
+
+## Kotlin
+
+Kotlin/JVM 2+ with JDK 17+. Complete the [Java setup](#java) first. Use the JVM client and the lazy key provider in [Talos.kt](../jvm/src/io/github/antondziuin/talos/Talos.kt).
+
+```sh
+kotlinc -jvm-target 17 -cp "out:jna.jar" jvm/src/io/github/antondziuin/talos/Talos.kt jvm/Example.kt -include-runtime -d example.jar
+java -cp "out:jna.jar:example.jar" ExampleKt
+```
+
+`app.validateOrActivate { askForKey() }` requests a key only when the app has no saved activation. Check `state.valid()` before enabling features.
+
+## PHP
+
+PHP 8.1+ CLI with the FFI extension. Set `TALOS_LIBRARY`. The example enables FFI for a single trusted process. Do not expose arbitrary library paths or enable unrestricted FFI on a shared web host.
+
+```sh
+php -d ffi.enable=1 php/example.php
+```
+
+[Client](../php/Talos.php) · Use `$state->valid()`, `$app->check(true)` and `$app->download($path, $target, true)`.
+
+## Ruby
+
+Ruby 3+ with Fiddle. Set `TALOS_LIBRARY`. If your distribution omits Fiddle, add the `fiddle` gem to your project.
+
+```sh
+ruby ruby/example.rb
+```
+
+[Client](../ruby/talos.rb) · Use `state.valid?`, `app.check(public_app: true)` and `app.download(path, target, public_app: true)`.
+
+## Swift
+
+Swift 6 for macOS or Linux. Include the CTalos module map, headers and [Swift binding](../swift/Talos.swift). Bundle the matching native library with your executable.
+
+```sh
+swiftc -I native/include -L . swift/Talos.swift swift/main.swift -o talos-swift
+LD_LIBRARY_PATH="$PWD" DYLD_LIBRARY_PATH="$PWD" ./talos-swift
+```
+
+Use `state.valid`, `app.check(isPublic: true)` and `app.download(path, target: target, isPublic: true)`.
+
+## Dart
+
+Dart 3.7+ CLI or desktop with `package:ffi`. Set `TALOS_LIBRARY`. The lockfile pins the dependency used by the example.
+
+```sh
+(cd dart && dart pub get --enforce-lockfile)
+dart dart/example.dart
+```
+
+[Client](../dart/lib/talos.dart) · Use `state.valid`, `app.check(public: true)` and `app.download(path, target, public: true)`. Run blocking calls on a worker isolate in GUI apps.
 
 ## Updates
 

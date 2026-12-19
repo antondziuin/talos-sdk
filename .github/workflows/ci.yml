@@ -27,6 +27,10 @@ jobs:
         with:
           components: rustfmt, clippy
       - run: bash native/tests/build.sh
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "3.14.4"
+      - run: bash native/tests/bindings.sh
 
   csharp:
     name: C# SDK

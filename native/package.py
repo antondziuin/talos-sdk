@@ -1,5 +1,7 @@
 """Build a portable zip with just the SDK, example sources and verified binaries."""
 import sys
+import json
+import platform
 import zipfile
 import subprocess
 import tempfile
@@ -13,8 +15,22 @@ lib = {"win32": "talos_native.dll", "darwin": "libtalos_native.dylib",
        "linux": "libtalos_native.so"}[sys.platform]
 files = [root / "native/README.md", root / "native/LICENSE", root / "native/languages.json",
          root / "native/tests/smoke.py"]
-for directory in ("native/include", "native/examples", "python"):
-    files.extend(f for f in (root / directory).glob("*") if f.suffix in (".py", ".h", ".hpp", ".toml"))
+for directory in ("native/include", "native/examples", "python", "php", "ruby", "go", "jvm", "swift", "dart"):
+    for path in (root / directory).rglob("*"):
+        if set(path.relative_to(root).parts) & {".dart_tool", "build", "dist", "__pycache__"}:
+            continue
+        if path.suffix in (".py", ".c", ".cpp", ".h", ".hpp", ".toml", ".go", ".java", ".kt", ".php",
+                           ".rb", ".swift", ".dart", ".modulemap") or path.name in {
+                "pubspec.yaml", "pubspec.lock", "go.mod"}:
+            files.append(path)
+machine = platform.machine().lower()
+arch = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}[machine]
+system = {"win32": "windows", "darwin": "macos", "linux": "linux"}[sys.platform]
+if sys.argv[1] != f"{system}-{arch}":
+    raise SystemExit("Archive target does not match the build host")
+for entry in json.loads((root / "native/languages.json").read_text(encoding="utf-8")):
+    if root / entry["file"] not in files:
+        raise SystemExit(f"Missing example: {entry['lang']}")
 bundle = Path("talos-native-" + sys.argv[1] + ".zip")
 with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
     for file in files:

@@ -29,6 +29,11 @@ def check():
             result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=30)
             assert result.returncode == 0 and result.stdout.strip() == "valid", (cmd, result.returncode)
             env.pop("TALOS_LICENSE_KEY", None)
+        if os.environ.get("TALOS_TEST_ALL_BINDINGS") == "1":
+            from samples import exercise
+            settings = {k: env[k] for k in ("TALOS_SERVER_URL", "TALOS_PRODUCT_TOKEN",
+                                           "TALOS_ANCHOR_PUBLIC_KEY", "TALOS_STATE_DIR")}
+            exercise(settings, public=False, expect="valid")
         assert app.is_activated()
         state = app.validate()
         assert state.valid and not state.offline and state.features["seats"] == 5

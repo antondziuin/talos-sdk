@@ -1,5 +1,12 @@
 [
-  { "lang": "python", "label": "Python", "file": "python/example.py", "run": "python3 python/example.py", "requires": "Python 3.10+" },
-  { "lang": "c", "label": "C", "file": "native/examples/client.c", "run": "./client-c", "requires": "C11" },
-  { "lang": "cpp", "label": "C++", "file": "native/examples/client.cpp", "run": "./client-cpp", "requires": "C++17" }
+  {"lang": "python", "label": "Python", "file": "python/example.py", "run": "python3 python/example.py", "requires": "Python 3.10+"},
+  {"lang": "c", "label": "C", "file": "native/examples/client.c", "run": "./client-c", "requires": "C11"},
+  {"lang": "cpp", "label": "C++", "file": "native/examples/client.cpp", "run": "./client-cpp", "requires": "C++17"},
+  {"lang": "go", "label": "Go", "file": "go/example/main.go", "run": "./talos-go", "requires": "Go 1.18+ · cgo"},
+  {"lang": "java", "label": "Java", "file": "jvm/Example.java", "run": "java -cp \"out:jna.jar\" Example", "requires": "JDK 17+ · JNA"},
+  {"lang": "kotlin", "label": "Kotlin / JVM", "file": "jvm/Example.kt", "run": "java -cp \"out:jna.jar:example.jar\" ExampleKt", "requires": "Kotlin 2+ · JDK 17+"},
+  {"lang": "php", "label": "PHP", "file": "php/example.php", "run": "php -d ffi.enable=1 php/example.php", "requires": "PHP 8.1+ · CLI · FFI"},
+  {"lang": "ruby", "label": "Ruby", "file": "ruby/example.rb", "run": "ruby ruby/example.rb", "requires": "Ruby 3+ · Fiddle"},
+  {"lang": "swift", "label": "Swift", "file": "swift/main.swift", "run": "./talos-swift", "requires": "Swift 6 · macOS / Linux"},
+  {"lang": "dart", "label": "Dart", "file": "dart/example.dart", "run": "dart dart/example.dart", "requires": "Dart 3.7+ · FFI"}
 ]

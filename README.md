@@ -1,12 +1,12 @@
 # Talos SDKs
 
 Talos SDKs add license activation, validation, feature entitlements, and signed
-software updates to your application. All three packages support machine-bound
+software updates to your application. The .NET, Node.js and Rust packages support machine-bound
 licenses, offline grace periods, air-gapped activation, and floating seats.
 
 ## Desktop and CLI bindings
 
-[Talos Native](native/README.md) brings Python, C and C++ clients to the same signed licensing and update protocol. Start with the [GitHub releases](https://github.com/antondziuin/talos-sdk/releases) or build the library locally. The examples cover classic activation and public updates for free applications.
+[Talos Native](native/README.md) brings Python, C, C++, Go, Java, Kotlin/JVM, PHP, Ruby, Swift and Dart clients to the same signed licensing and update protocol. Start with the [GitHub releases](https://github.com/antondziuin/talos-sdk/releases) or build the library locally. The examples cover classic activation and public updates for free applications.
 
 ## Packages
 

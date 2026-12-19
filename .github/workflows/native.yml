@@ -2,7 +2,7 @@ name: Native SDK
 on:
   push:
     branches: [main]
-    paths: ["native/**", "python/**", ".github/workflows/native.yml"]
+    paths: ["native/**", "python/**", "go/**", "jvm/**", "php/**", "ruby/**", "swift/**", "dart/**", ".github/workflows/native.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,9 @@ jobs:
           python-version: "3.12"
       - run: cargo test --manifest-path native/Cargo.toml --locked
       - run: cargo build --manifest-path native/Cargo.toml --release --locked
+      - name: Compile the Swift client on Apple Silicon
+        if: runner.os == 'macOS'
+        run: swiftc -I native/include -L native/target/release swift/Talos.swift swift/main.swift -o talos-swift
       - run: python native/package.py ${{ matrix.platform }}
       - uses: actions/upload-artifact@v4
         with:

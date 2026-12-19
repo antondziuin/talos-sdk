@@ -1,0 +1,5 @@
+module CTalos {
+    header "talos.h"
+    link "talos_native"
+    export *
+}
