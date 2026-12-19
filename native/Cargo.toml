@@ -1,0 +1,16 @@
+[package]
+name = "talos-native"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+talos-sdk = { path = "../rust", features = ["registry"] }
+serde_json = "1"
+url = "2"
+fs2 = "0.4"
+tempfile = "3"

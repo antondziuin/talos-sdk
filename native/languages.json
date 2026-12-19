@@ -1,0 +1,5 @@
+[
+  { "lang": "python", "label": "Python", "file": "python/example.py", "run": "python3 python/example.py", "requires": "Python 3.10+" },
+  { "lang": "c", "label": "C", "file": "native/examples/client.c", "run": "./client-c", "requires": "C11" },
+  { "lang": "cpp", "label": "C++", "file": "native/examples/client.cpp", "run": "./client-cpp", "requires": "C++17" }
+]

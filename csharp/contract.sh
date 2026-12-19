@@ -47,7 +47,7 @@ rm -rf "$TALOS_ARTIFACT_DIR"
 
 ( cd server && cargo xtask db-reset >/dev/null )
 DEMO="$( cd server && cargo xtask demo-license 2>/dev/null )"
-echo "demo license: $DEMO"
+echo "Demo product created"
 
 cargo build --manifest-path server/Cargo.toml -p talos-server
 ./server/target/debug/talos-server &
@@ -80,6 +80,13 @@ TALOS_UPDATE_VERSION"
 for v in $required; do
   [ -n "${!v}" ] || { echo "contract.sh: $v is empty - demo-license gave nothing" >&2; exit 1; }
 done
+
+if [ -n "${GITHUB_ACTIONS:-}" ] && [ -e sdks/native/tests/live.py ]; then
+  echo "== Native SDK contract =="
+  native="$PWD/sdks/native/target/debug"
+  TALOS_LIBRARY="$native/libtalos_native.so" LD_LIBRARY_PATH="$native:${LD_LIBRARY_PATH:-}" \
+    "$PY" sdks/native/tests/live.py "$native/client-c" "$native/client-cpp"
+fi
 
 echo "== C# contract =="
 dotnet test sdks/csharp/Talos.Sdk.Tests/Talos.Sdk.Tests.csproj
